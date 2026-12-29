@@ -998,6 +998,13 @@ impl App {
                 self.look_at_keyboard();
                 self.screen_time();
                 self.expire_clips();
+                if self.st.cfg.look.auto_accent {
+                    let was = self.st.pal.accent;
+                    self.look();
+                    if self.st.pal.accent != was {
+                        self.dirty = topic::ALL;
+                    }
+                }
                 let into = SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.subsec_millis());
                 self.after(Tick::Minute, ms_until_next_minute(self.st.now, into));
             }
@@ -2182,10 +2189,14 @@ impl App {
             Theme::Light => false,
             Theme::Auto => sys.dark,
         };
-        let accent = match cfg.look.accent.as_str() {
-            "windows" => sys.accent.map(|c| smooth_core::color::readable(smooth_core::color::rgb(c))),
-            // The file can say any colour, also one that would be lost on dark glass.
-            c => Color::parse(c).map(|c| if dark { smooth_core::color::readable(c) } else { c }),
+        let accent = if cfg.look.auto_accent {
+            Some(smooth_core::color::cycle(self.st.now, dark))
+        } else {
+            match cfg.look.accent.as_str() {
+                "windows" => sys.accent.map(|c| smooth_core::color::readable(smooth_core::color::rgb(c))),
+                // The file can say any colour, also one that would be lost on dark glass.
+                c => Color::parse(c).map(|c| if dark { smooth_core::color::readable(c) } else { c }),
+            }
         };
         let accent = accent.unwrap_or(self.st.accent);
         self.motion = Motion {

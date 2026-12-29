@@ -363,6 +363,7 @@ fn keys_of(p: Page) -> &'static [&'static str] {
             "look.marquee",
             "look.saving",
             "look.album_colour",
+            "look.auto_accent",
         ],
         Page::Bar => &[
             "bar.edge",
@@ -603,6 +604,7 @@ fn look(l: &mut List) {
     );
     if own {
         accent(l);
+        l.toggle("Automatic colour cycle", "Gently shifts the accent colour every minute", cfg.look.auto_accent, |c| c.look.auto_accent ^= true);
         l.toggle(tr("Colour from the album cover"), "", cfg.look.album_colour, |c| c.look.album_colour ^= true);
     }
     let font = Some(cfg.look.font.as_str()).filter(|f| !f.is_empty()).unwrap_or(tr("Like Windows"));
@@ -1397,6 +1399,7 @@ const EXAMPLE: &str = r#"{"name": "Budget", "windows": [{"label": "Tokens", "use
 fn accent(l: &mut List) {
     let st = l.ui.st;
     let cur = st.cfg.look.accent.clone();
+    let cycling = st.cfg.look.auto_accent;
     let Some(q) = l.row(tr("Accent"), tr("Automatic follows the wallpaper"), 321.0) else { return };
     let c = l.ui.c;
     let choices = ["", "windows", "#7aa2f7", "#a78bfa", "#f472b6", "#fb7185", "#fb923c", "#facc15", "#4ade80", "#2dd4bf", "#ffffff"];
@@ -1419,7 +1422,8 @@ fn accent(l: &mut List) {
         if !letter.is_empty() {
             l.ui.center(letter, r, 11.0, 600, smooth_core::color::rgb(0x101014));
         }
-        if *hex == cur {
+        let on = !cycling && *hex == cur;
+        if on {
             l.ui.p.ring(r.cx(), r.cy(), 12.6, 1.8, 1.0, c.text, c.text);
         }
         let v = hex.to_string();
@@ -1428,7 +1432,16 @@ fn accent(l: &mut List) {
             "windows" => tr("As in Windows"),
             _ => hex,
         };
-        l.ui.spot(r, name, 13.0, Act::Set(Rc::new(move |c| c.look.accent = v.clone()))).role = Role::Radio(*hex == cur);
+        l.ui.spot(
+            r,
+            name,
+            13.0,
+            Act::Set(Rc::new(move |c| {
+                c.look.auto_accent = false;
+                c.look.accent = v.clone();
+            })),
+        )
+        .role = Role::Radio(on);
     }
 }
 
