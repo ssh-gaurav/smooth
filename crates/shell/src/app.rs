@@ -162,6 +162,7 @@ pub enum Tick {
     Weather,
     Calendars,
     Github,
+    Leetcode,
     Limits,
     Agents,
     /// Has somebody else changed the settings file?
@@ -671,7 +672,7 @@ impl App {
         a.wallpaper();
         a.power();
         let now = Instant::now();
-        for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
+        for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Leetcode, Tick::Limits, Tick::Agents, Tick::Look] {
             a.at(t, now);
         }
         a.look_at_keyboard();
@@ -993,6 +994,9 @@ impl App {
                     if !self.st.cfg.feeds.github.is_empty() {
                         self.later(Tick::Github, 0);
                     }
+                    if !self.st.cfg.feeds.leetcode.is_empty() {
+                        self.later(Tick::Leetcode, 0);
+                    }
                 }
                 self.power();
                 self.look_at_keyboard();
@@ -1213,6 +1217,13 @@ impl App {
                     // On the bar it is looked at all the time.
                     let minutes = if self.st.cfg.bar.zone(Island::Github).is_some() { 15 } else { 60 };
                     self.after(Tick::Github, minutes * 60_000);
+                }
+            }
+            Tick::Leetcode => {
+                if !self.st.cfg.feeds.leetcode.is_empty() {
+                    jobs::leetcode(&self.link, &self.st.cfg.feeds.leetcode);
+                    let minutes = if self.st.cfg.bar.zone(Island::Leetcode).is_some() { 15 } else { 60 };
+                    self.after(Tick::Leetcode, minutes * 60_000);
                 }
             }
             Tick::Limits => {
@@ -2032,6 +2043,7 @@ impl App {
             Msg::Towns(turn, _) | Msg::Here(turn, _) if !jobs::TOWNS.counts(turn) => {}
             Msg::Events(turn, _) if !jobs::CALENDARS.counts(turn) => {}
             Msg::Github(turn, _) if !jobs::GITHUB.counts(turn) => {}
+            Msg::Leetcode(turn, _) if !jobs::LEETCODE.counts(turn) => {}
             Msg::Weather(_, w) => match w {
                 Some(w) => {
                     st.weather = Some(w);
@@ -2060,6 +2072,12 @@ impl App {
             Msg::Github(_, v) => {
                 if st.github != v {
                     st.github = v;
+                    self.dirty |= topic::GITHUB;
+                }
+            }
+            Msg::Leetcode(_, v) => {
+                if st.leetcode != v {
+                    st.leetcode = v;
                     self.dirty |= topic::GITHUB;
                 }
             }
@@ -3837,6 +3855,11 @@ impl App {
             self.st.github.clear();
             jobs::GITHUB.next();
             self.later(Tick::Github, 0);
+        }
+        if was.feeds.leetcode != now.feeds.leetcode {
+            self.st.leetcode = None;
+            jobs::LEETCODE.next();
+            self.later(Tick::Leetcode, 0);
         }
         if was.bar.pins != now.bar.pins || was.bar.hidden_apps != now.bar.hidden_apps || was.bar.always_show != now.bar.always_show || was.bar.recent != now.bar.recent {
             self.windows();

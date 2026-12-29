@@ -326,6 +326,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Network => tr("Network"),
         Island::Ai => tr("AI limits"),
         Island::Github => "GitHub",
+        Island::Leetcode => "LeetCode",
         Island::ScreenTime => tr("Screen time"),
         Island::Wallpaper => tr("Wallpaper"),
         Island::ShowDesktop => tr("Show desktop"),
@@ -1344,6 +1345,7 @@ fn feeds(l: &mut List) {
     l.note(tr("Holidays come the same way: from the .ics address of a calendar with those of your country."));
     l.section(tr("Accounts"));
     l.field("GitHub", tr("Shows public contributions of this user"), Field::Github, tr("User name"));
+    l.field("LeetCode", "Shows public submissions and solved counts", Field::Leetcode, tr("User name"));
 }
 
 fn privacy(l: &mut List) {
@@ -1468,6 +1470,7 @@ mod tests {
             "alerts.no_flash",
             "weather.town",
             "feeds.github",
+            "feeds.leetcode",
             "feeds.calendars",
             "ai.sources",
             "ai.accounts",
